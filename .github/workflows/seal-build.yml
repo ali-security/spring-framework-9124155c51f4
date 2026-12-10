@@ -1,0 +1,78 @@
+# Seal build for org.springframework:spring-context 3.0.7.RELEASE.
+# Upstream has no GitHub Actions CI at this tag: it built with spring-build (Ant 1.8.2 + Ivy,
+# ECJ compiler, source/target 1.5, Bundlor OSGi manifest from template.mf) on a JDK 6, and ran
+# `ant test` (JUnit batchtest) per bundle. The Ivy repositories (repository.springsource.com
+# over S3) are gone, so .github/seal/build.xml replays the same compile/bundlor/jar/test steps
+# with Central jars (.github/seal/deps.txt).
+name: seal-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      test-filter:
+        description: "Comma-separated test class simple names (empty = full suite)"
+        required: false
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      JDK_DIR: ${{ github.workspace }}/../tools/zulu6.22.0.3-jdk6.0.119-linux_x64
+      ANT_DIR: ${{ github.workspace }}/../tools/apache-ant-1.8.2
+      DEPS_DIR: ${{ github.workspace }}/../tools/deps
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache JDK 6, Ant 1.8.2 and dependency jars
+        id: tools-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../tools
+          key: seal-spring-3.0.7-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/seal/deps.txt', '.github/seal/fetch-deps.sh') }}
+
+      - name: Install Zulu JDK 6 and Ant 1.8.2
+        if: steps.tools-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/../tools" && cd "$GITHUB_WORKSPACE/../tools"
+          curl -sSfL --retry 5 -o zulu6.tgz https://cdn.azul.com/zulu/bin/zulu6.22.0.3-jdk6.0.119-linux_x64.tar.gz
+          tar xzf zulu6.tgz && rm zulu6.tgz
+          curl -sSfL --retry 5 -o ant.tgz https://archive.apache.org/dist/ant/binaries/apache-ant-1.8.2-bin.tar.gz
+          tar xzf ant.tgz && rm ant.tgz
+
+      - name: Fetch dependency jars
+        run: bash .github/seal/fetch-deps.sh "$DEPS_DIR"
+
+      - name: Build spring-context jar (ant jar, Bundlor manifest from template.mf)
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JDK_DIR" ANT_HOME="$ANT_DIR"
+          export PATH="$JAVA_HOME/bin:$ANT_HOME/bin:$PATH"
+          java -version
+          ant -version
+          ant -lib "$DEPS_DIR/ecj" -f .github/seal/build.xml -Ddeps.dir="$DEPS_DIR" clean jar
+          unzip -l seal-out/spring-context-3.0.7.RELEASE.jar | tail -1
+          echo "----- META-INF/MANIFEST.MF -----"
+          unzip -p seal-out/spring-context-3.0.7.RELEASE.jar META-INF/MANIFEST.MF
+
+      - name: Upload spring-context jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: spring-context-jar
+          path: seal-out/spring-context-3.0.7.RELEASE.jar
+          if-no-files-found: error
+
+      - name: Test core, beans, context (ant test)
+        env:
+          TEST_FILTER: ${{ inputs.test-filter }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JDK_DIR" ANT_HOME="$ANT_DIR"
+          export PATH="$JAVA_HOME/bin:$ANT_HOME/bin:$PATH"
+          ant -lib "$DEPS_DIR/ecj" -f .github/seal/build.xml -Ddeps.dir="$DEPS_DIR" -Dtest.filter="$TEST_FILTER" test
+
+      - name: Test summary and skip report
+        if: always()
+        run: python3 .github/seal/test-report.py seal-out/test-results . core beans context

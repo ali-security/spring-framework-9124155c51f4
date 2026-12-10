@@ -63,6 +63,10 @@ public class ContextNamespaceHandlerTests {
 			if (value!=null) {
 				System.setProperty("foo", value);
 			}
+			else {
+				// Seal: restore the absent property so propertyPlaceholder() does not see foo=spam
+				System.clearProperty("foo");
+			}
 		}
 	}
 

@@ -1513,13 +1513,16 @@ public class DataBinderTests extends TestCase {
 
 		String name = "Rob Harrop";
 		String beanName = "foobar";
+		int age = 42;
 
 		MutablePropertyValues mpvs = new MutablePropertyValues();
 		mpvs.add("name", name);
+		mpvs.add("age", age);
 		mpvs.add("beanName", beanName);
 		binder.bind(mpvs);
 
 		assertEquals(name, testBean.getName());
+		assertEquals(age, testBean.getAge());
 		String[] disallowedFields = binder.getBindingResult().getSuppressedFields();
 		assertEquals(1, disallowedFields.length);
 		assertEquals("beanName", disallowedFields[0]);

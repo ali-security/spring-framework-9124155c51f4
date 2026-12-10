@@ -1,0 +1,61 @@
+# Maven Central equivalents of the SpringSource EBR bundles that the ivy.xml files of
+# core/expression/beans/aop/instrument/context resolve (repository.springsource.com, the
+# only repository spring-build's ivysettings know, is gone). Versions follow ivy.xml /
+# build.versions; Central coordinates follow the module pom.xml files.
+# Format: <bucket> <groupId>:<artifactId>:<version>
+#   lib     = compile + test classpath   ecj = compiler   bundlor = OSGi manifest generator
+# --- compile (core, expression, beans, aop, instrument, context)
+lib commons-logging:commons-logging:1.1.1
+lib log4j:log4j:1.2.15
+lib org.aspectj:aspectjweaver:1.6.8
+lib cglib:cglib-nodep:2.2
+lib aopalliance:aopalliance:1.0
+lib javax.el:el-api:1.0
+lib javax.inject:javax.inject:1
+lib com.jamonapi:jamon:2.4
+lib commons-pool:commons-pool:1.5.3
+lib org.springframework:spring-asm:3.0.7.RELEASE
+lib org.beanshell:bsh:2.0b4
+lib backport-util-concurrent:backport-util-concurrent:3.0
+lib org.codehaus.groovy:groovy-all:1.6.5
+lib javax.annotation:jsr250-api:1.0
+lib javax.ejb:ejb-api:3.0
+lib org.apache.geronimo.specs:geronimo-interceptor_3.0_spec:1.0.1
+lib org.apache.geronimo.specs:geronimo-jms_1.1_spec:1.1
+lib javax.persistence:persistence-api:1.0
+lib javax.validation:validation-api:1.0.0.GA
+lib javax.xml.ws:jaxws-api:2.1-1
+lib org.hibernate:hibernate-validator:4.1.0.Final
+lib joda-time:joda-time:1.6
+lib org.jruby:jruby-complete:1.4.0
+# --- test
+lib junit:junit:4.7
+lib org.easymock:easymock:2.5.1
+lib javax.inject:javax.inject-tck:1
+lib org.apache.geronimo.specs:geronimo-jta_1.1_spec:1.1
+lib javax.xml:jaxrpc-api:1.1
+lib commons-dbcp:commons-dbcp:1.2.2
+lib org.slf4j:slf4j-api:1.5.6
+lib org.slf4j:slf4j-log4j12:1.5.6
+lib xmlunit:xmlunit:1.2
+lib org.codehaus.woodstox:wstx-asl:3.2.7
+# --- tools: ECJ (spring-build common.properties build.compiler=JDTCompilerAdapter, ecj 3.3.x)
+ecj org.eclipse.jdt.core.compiler:ecj:3.3.1
+# --- tools: Bundlor (spring-build common/artifact.xml "bundlor" target, manifest from template.mf).
+# Upstream used com.springsource.bundlor 1.0.0.RELEASE from the dead EBR; Virgo Bundlor 1.1.2 is
+# its open-sourced successor on Central with the same template.mf semantics.
+bundlor org.eclipse.virgo.bundlor:org.eclipse.virgo.bundlor.ant:1.1.2.RELEASE
+bundlor org.eclipse.virgo.bundlor:org.eclipse.virgo.bundlor:1.1.2.RELEASE
+bundlor org.eclipse.virgo.bundlor:org.eclipse.virgo.bundlor.blint:1.1.2.RELEASE
+bundlor org.eclipse.virgo.util:org.eclipse.virgo.util.common:3.5.0.RELEASE
+bundlor org.eclipse.virgo.util:org.eclipse.virgo.util.math:3.5.0.RELEASE
+bundlor org.eclipse.virgo.util:org.eclipse.virgo.util.osgi:3.5.0.RELEASE
+bundlor org.eclipse.virgo.util:org.eclipse.virgo.util.osgi.manifest:3.5.0.RELEASE
+bundlor org.eclipse.virgo.util:org.eclipse.virgo.util.parser.manifest:3.5.0.RELEASE
+bundlor org.osgi:org.osgi.core:4.3.0
+bundlor org.osgi:org.osgi.compendium:4.1.0
+bundlor asm:asm:3.1
+bundlor asm:asm-tree:3.1
+bundlor asm:asm-commons:3.1
+bundlor org.slf4j:slf4j-api:1.6.1
+bundlor org.slf4j:slf4j-nop:1.6.1

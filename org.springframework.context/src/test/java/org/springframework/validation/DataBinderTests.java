@@ -596,6 +596,63 @@ public class DataBinderTests extends TestCase {
 				Arrays.asList(binder.getDisallowedFields()));
 	}
 
+	// CVE-2024-38820
+	public void testSetDisallowedFieldsIsNotSensitiveToDefaultLocale() {
+		Locale original = Locale.getDefault();
+		try {
+			Locale.setDefault(new Locale("tr", "TR"));
+			DataBinder binder = new DataBinder(new TestBean());
+			binder.setDisallowedFields(new String[] {"JEDI", "SOMEINTARRAY", "SPOUSE.*"});
+
+			assertEquals(Arrays.asList(new String[] {"jedi", "someintarray", "spouse.*"}),
+					Arrays.asList(binder.getDisallowedFields()));
+		}
+		finally {
+			Locale.setDefault(original);
+		}
+	}
+
+	// CVE-2024-38820
+	public void testIsAllowedIsNotSensitiveToDefaultLocale() {
+		Locale original = Locale.getDefault();
+		try {
+			Locale.setDefault(new Locale("tr", "TR"));
+			DataBinder binder = new DataBinder(new TestBean());
+			binder.setDisallowedFields(new String[] {"jedi"});
+
+			assertFalse("uppercase variant of a disallowed field must not be allowed", binder.isAllowed("JEDI"));
+			assertFalse("mixed-case variant of a disallowed field must not be allowed", binder.isAllowed("jEDI"));
+		}
+		finally {
+			Locale.setDefault(original);
+		}
+	}
+
+	// CVE-2024-38820
+	public void testBindingWithDisallowedFieldsIsNotSensitiveToDefaultLocale() throws Exception {
+		Locale original = Locale.getDefault();
+		try {
+			Locale.setDefault(new Locale("tr", "TR"));
+			TestBean rod = new TestBean();
+			DataBinder binder = new DataBinder(rod);
+			binder.setDisallowedFields(new String[] {"JEDI"});
+			MutablePropertyValues pvs = new MutablePropertyValues();
+			pvs.add("name", "Rod");
+			pvs.add("jedi", "true");
+
+			binder.bind(pvs);
+			binder.close();
+			assertEquals("changed name correctly", "Rod", rod.getName());
+			assertFalse("did not bind disallowed jedi field", rod.isJedi());
+			String[] disallowedFields = binder.getBindingResult().getSuppressedFields();
+			assertEquals(1, disallowedFields.length);
+			assertEquals("jedi", disallowedFields[0]);
+		}
+		finally {
+			Locale.setDefault(original);
+		}
+	}
+
 	public void testBindingWithAllowedAndDisallowedFields() throws Exception {
 		TestBean rod = new TestBean();
 		DataBinder binder = new DataBinder(rod);

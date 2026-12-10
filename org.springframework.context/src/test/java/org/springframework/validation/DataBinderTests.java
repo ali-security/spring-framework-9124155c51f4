@@ -25,6 +25,7 @@ import java.io.ObjectOutputStream;
 import java.text.ParseException;
 import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -56,6 +57,7 @@ import org.springframework.core.convert.support.ConversionServiceFactory;
 import org.springframework.format.Formatter;
 import org.springframework.format.number.NumberFormatter;
 import org.springframework.format.support.FormattingConversionService;
+import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 
 /**
@@ -512,18 +514,86 @@ public class DataBinderTests extends TestCase {
 	public void testBindingWithDisallowedFields() throws Exception {
 		TestBean rod = new TestBean();
 		DataBinder binder = new DataBinder(rod);
-		binder.setDisallowedFields(new String[] {"age"});
+		binder.setDisallowedFields(new String[] {" ", "\t", "favouriteColour", null, "age"});
 		MutablePropertyValues pvs = new MutablePropertyValues();
 		pvs.add("name", "Rod");
 		pvs.add("age", "32x");
+		pvs.add("favouriteColour", "BLUE");
 
 		binder.bind(pvs);
 		binder.close();
 		assertTrue("changed name correctly", rod.getName().equals("Rod"));
 		assertTrue("did not change age", rod.getAge() == 0);
+		assertNull("did not change favourite colour", rod.getFavouriteColour());
+		String[] disallowedFields = binder.getBindingResult().getSuppressedFields();
+		assertEquals(2, disallowedFields.length);
+		assertTrue(ObjectUtils.containsElement(disallowedFields, "age"));
+		assertTrue(ObjectUtils.containsElement(disallowedFields, "favouriteColour"));
+	}
+
+	// gh-28147
+	public void testBindingWithDisallowedFieldsIsCaseInsensitive() throws Exception {
+		TestBean rod = new TestBean();
+		DataBinder binder = new DataBinder(rod);
+		binder.setDisallowedFields(new String[] {"age"});
+		MutablePropertyValues pvs = new MutablePropertyValues();
+		pvs.add("name", "Rod");
+		pvs.add("Age", "32");
+
+		binder.bind(pvs);
+		binder.close();
+		assertEquals("changed name correctly", "Rod", rod.getName());
+		assertEquals("did not change age", 0, rod.getAge());
 		String[] disallowedFields = binder.getBindingResult().getSuppressedFields();
 		assertEquals(1, disallowedFields.length);
-		assertEquals("age", disallowedFields[0]);
+		assertEquals("Age", disallowedFields[0]);
+	}
+
+	// gh-28147
+	public void testBindingWithDisallowedNestedFieldsIsCaseInsensitive() throws Exception {
+		TestBean rod = new TestBean();
+		rod.setSpouse(new TestBean());
+		DataBinder binder = new DataBinder(rod);
+		binder.setDisallowedFields(new String[] {"spouse.name"});
+		MutablePropertyValues pvs = new MutablePropertyValues();
+		pvs.add("name", "Rod");
+		pvs.add("Spouse.Name", "Kerry");
+
+		binder.bind(pvs);
+		binder.close();
+		assertEquals("changed name correctly", "Rod", rod.getName());
+		assertNull("did not change spouse's name", rod.getSpouse().getName());
+		String[] disallowedFields = binder.getBindingResult().getSuppressedFields();
+		assertEquals(1, disallowedFields.length);
+		assertEquals("Spouse.Name", disallowedFields[0]);
+	}
+
+	// gh-28147
+	public void testBindingWithUppercaseDisallowedFieldPatternIsCaseInsensitive() throws Exception {
+		TestBean rod = new TestBean();
+		rod.setSpouse(new TestBean());
+		DataBinder binder = new DataBinder(rod);
+		binder.setDisallowedFields(new String[] {"SPOUSE.*"});
+		MutablePropertyValues pvs = new MutablePropertyValues();
+		pvs.add("name", "Rod");
+		pvs.add("spouse.name", "Kerry");
+
+		binder.bind(pvs);
+		binder.close();
+		assertEquals("changed name correctly", "Rod", rod.getName());
+		assertNull("did not change spouse's name", rod.getSpouse().getName());
+		String[] disallowedFields = binder.getBindingResult().getSuppressedFields();
+		assertEquals(1, disallowedFields.length);
+		assertEquals("spouse.name", disallowedFields[0]);
+	}
+
+	// gh-28147
+	public void testSetDisallowedFieldsStoresCanonicalLowercasePatterns() {
+		DataBinder binder = new DataBinder(new TestBean());
+		binder.setDisallowedFields(new String[] {"Age", "SomeMap['KEY3']", "SPOUSE.*"});
+
+		assertEquals(Arrays.asList(new String[] {"age", "somemap[key3]", "spouse.*"}),
+				Arrays.asList(binder.getDisallowedFields()));
 	}
 
 	public void testBindingWithAllowedAndDisallowedFields() throws Exception {
@@ -548,7 +618,7 @@ public class DataBinderTests extends TestCase {
 		TestBean rod = new TestBean();
 		DataBinder binder = new DataBinder(rod);
 		binder.setAllowedFields(new String[] {"name", "age"});
-		binder.setDisallowedFields(new String[] {"age"});
+		binder.setDisallowedFields(new String[] {"AGE"});
 		MutablePropertyValues pvs = new MutablePropertyValues();
 		pvs.add("name", "Rod");
 		pvs.add("age", "32x");
@@ -592,7 +662,7 @@ public class DataBinderTests extends TestCase {
 		TestBean rod = new TestBean();
 		DataBinder binder = new DataBinder(rod);
 		binder.setAllowedFields(new String[] {"someMap[key1]", "someMap[key2]"});
-		binder.setDisallowedFields(new String[] {"someMap['key3']", "someMap[key4]"});
+		binder.setDisallowedFields(new String[] {"someMap['KEY3']", "SomeMap[key4]"});
 
 		MutablePropertyValues pvs = new MutablePropertyValues();
 		pvs.add("someMap[key1]", "value1");
